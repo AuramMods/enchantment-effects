@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+
+[[mods]]
+modId="enchantment_effects"
+version="${file.jarVersion}"
+displayName="Enchantment Effects"
+authors="soullessberry"
+description="Adds client-side sounds and particles for enchantments."
+logoFile="assets/enchantment_effects/icon.png"
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.enchantment_effects]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="CLIENT"

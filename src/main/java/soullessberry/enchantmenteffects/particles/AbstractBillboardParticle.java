@@ -3,11 +3,9 @@ package soullessberry.enchantmenteffects.particles;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.state.QuadParticleRenderState;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
-import org.jspecify.annotations.NonNull;
 import soullessberry.enchantmenteffects.api.ScaleProvider;
 
 public class AbstractBillboardParticle extends AbstractScalableParticle {
@@ -25,25 +23,10 @@ public class AbstractBillboardParticle extends AbstractScalableParticle {
     }
 
     @Override
-    protected void extractRotatedQuad(
-            final @NonNull QuadParticleRenderState particleTypeRenderState, final Camera camera, final @NonNull Quaternionf rotation, final float partialTickTime
-    ) {
-        Vec3 camPos = camera.position();
-        Vec3 oldPos = new Vec3(this.xo, this.yo, this.zo);
-        Vec3 newPos = new Vec3(this.x, this.y, this.z);
-        Vec3 oldDir = camPos.subtract(oldPos).normalize().scale(dist);
-        Vec3 newDir = camPos.subtract(newPos).normalize().scale(dist);
-
-        double oldX = this.xo + oldDir.x();
-        double oldY = this.yo + oldDir.y();
-        double oldZ = this.zo + oldDir.z();
-        double newX = this.xo + newDir.x();
-        double newY = this.yo + newDir.y();
-        double newZ = this.zo + newDir.z();
-
-        float x = (float)(Mth.lerp(partialTickTime, oldX, newX) - camPos.x());
-        float y = (float)(Mth.lerp(partialTickTime, oldY, newY) - camPos.y());
-        float z = (float)(Mth.lerp(partialTickTime, oldZ, newZ) - camPos.z());
-        this.extractRotatedQuad(particleTypeRenderState, rotation, x, y, z, partialTickTime);
+    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        Vec3 center = new Vec3(Mth.lerp(partialTick, xo, x), Mth.lerp(partialTick, yo, y), Mth.lerp(partialTick, zo, z));
+        Vec3 relative = center.subtract(camera.getPosition());
+        Vec3 offset = relative.subtract(relative.normalize().scale(dist));
+        renderQuad(buffer, camera.rotation(), (float) offset.x, (float) offset.y, (float) offset.z, partialTick);
     }
 }

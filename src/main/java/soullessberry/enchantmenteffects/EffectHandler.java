@@ -4,28 +4,25 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import javax.annotation.Nullable;
 import soullessberry.enchantmenteffects.particles.ScalableParticleOptions;
 import soullessberry.enchantmenteffects.particles.TrackingParticleOptions;
 
-import static soullessberry.enchantmenteffects.EnchantmentEffects.LOGGER;
 
 public class EffectHandler {
     private static final RandomSource random = RandomSource.create();
@@ -39,7 +36,7 @@ public class EffectHandler {
     }
 
     public static void applyThornsEffect(Entity target, @Nullable Entity attacker) {
-        float targetOffset = target.getDimensions(target.getPose()).height() / 2;
+        float targetOffset = target.getDimensions(target.getPose()).height / 2;
         spawnThornsParticle(target.level(), target.position().add(0, targetOffset, 0));
         if (attacker != null) {
             spawnThornRingParticle(attacker);
@@ -47,59 +44,49 @@ public class EffectHandler {
     }
 
     private static void attemptBaneOfArthropods(ItemStack weapon, Entity target) {
-        int baneLevel = getEnchantmentLevel(weapon, Enchantments.BANE_OF_ARTHROPODS);
-        if (target.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS) && baneLevel > 0) {
+        int baneLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BANE_OF_ARTHROPODS, weapon);
+        if (target instanceof LivingEntity living && living.getMobType() == MobType.ARTHROPOD && baneLevel > 0) {
             applyBaneEffect(target, Math.min(baneLevel, 5));
         }
     }
 
     private static void attemptFireAspect(ItemStack weapon, Entity target) {
-        int fireLevel = getEnchantmentLevel(weapon, Enchantments.FIRE_ASPECT);
+        int fireLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, weapon);
         if (!target.fireImmune() && fireLevel > 0) {
             applyFireEffect(target, Math.min(fireLevel, 2));
         }
     }
 
     private static void attemptKnockback(ItemStack weapon, Entity target) {
-        int knockbackLevel = getEnchantmentLevel(weapon, Enchantments.KNOCKBACK);
+        int knockbackLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.KNOCKBACK, weapon);
         if (knockbackLevel > 0) {
             applyKnockbackEffect(target, Math.min(knockbackLevel, 2));
         }
     }
 
     private static void attemptSharpness(ItemStack weapon, Entity target) {
-        int sharpnessLevel = getEnchantmentLevel(weapon, Enchantments.SHARPNESS);
+        int sharpnessLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SHARPNESS, weapon);
         if (sharpnessLevel > 0) {
             applySharpnessEffect(target, Math.min(sharpnessLevel, 5));
         }
     }
 
     private static void attemptSmite(ItemStack weapon, Entity target) {
-        int smiteLevel = getEnchantmentLevel(weapon, Enchantments.SMITE);
-        if (target.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE) && smiteLevel > 0) {
+        int smiteLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SMITE, weapon);
+        if (target instanceof LivingEntity living && living.getMobType() == MobType.UNDEAD && smiteLevel > 0) {
             applySmiteEffect(target, Math.min(smiteLevel, 5));
         }
     }
 
-    private static int getEnchantmentLevel(ItemStack item, ResourceKey<Enchantment> enchantment) {
-        Level level = Minecraft.getInstance().level;
-        if (level == null) {
-            LOGGER.warn("getEnchantmentLevel was called on a null Level instance");
-            return -1;
-        }
-        Holder<Enchantment> enchantmentHolder = level.registryAccess().getOrThrow(enchantment);
-        return EnchantmentHelper.getItemEnchantmentLevel(enchantmentHolder,item);
-    }
-
     private static void applyBaneEffect(Entity target, int baneLevel) {
         playSoundEffect(
-                EnchantmentEffects.BANE_SOUND,
+                EnchantmentEffects.BANE_SOUND.get(),
                 target.position(),
                 (0.7F + (0.1F * baneLevel)),
-                (random.triangle(1.15F - (0.05F * baneLevel), 0.1F))
+                ((float) random.triangle(1.15F - (0.05F * baneLevel), 0.1F))
         );
 
-        float offset = target.getDimensions(target.getPose()).height() / 2 + 0.25f;
+        float offset = target.getDimensions(target.getPose()).height / 2 + 0.25f;
         float scale = 0.15f * baneLevel + 0.25f;
         spawnBaneParticle(target.level(), target.position().add(0, offset, 0), scale);
     }
@@ -109,42 +96,42 @@ public class EffectHandler {
                 SoundEvents.FIRECHARGE_USE,
                 target.position(),
                 (0.4F + (0.2F * fireLevel)),
-                (random.triangle(0.8F - (0.1F * fireLevel), 0.1F))
+                ((float) random.triangle(0.8F - (0.1F * fireLevel), 0.1F))
         );
-        float height = target.getDimensions(target.getPose()).height();
+        float height = target.getDimensions(target.getPose()).height;
         spawnFireParticles(target.level(), target.position(), fireLevel, height);
     }
 
     private static void applyKnockbackEffect(Entity target, int knockbackLevel) {
         playSoundEffect(
-                SoundEvents.WIND_CHARGE_BURST.value(),
+                SoundEvents.PLAYER_ATTACK_KNOCKBACK,
                 target.position(),
                 (0.4F + (0.2F * knockbackLevel)),
-                (random.triangle(0.8F - (0.1F * knockbackLevel), 0.1F))
+                ((float) random.triangle(0.8F - (0.1F * knockbackLevel), 0.1F))
         );
-        float height = target.getDimensions(target.getPose()).height();
+        float height = target.getDimensions(target.getPose()).height;
         spawnKnockbackParticles(target.level(), target.position(), knockbackLevel, height);
     }
 
     private static void applySharpnessEffect(Entity target, int sharpnessLevel) {
         playSoundEffect(
-                EnchantmentEffects.SLASH_SOUND,
+                EnchantmentEffects.SLASH_SOUND.get(),
                 target.position(),
                 (0.7F + (0.1F * sharpnessLevel)),
-                (random.triangle(1.15F - (0.05F * sharpnessLevel), 0.1F))
+                ((float) random.triangle(1.15F - (0.05F * sharpnessLevel), 0.1F))
         );
 
-        float offset = target.getDimensions(target.getPose()).height() / 2;
+        float offset = target.getDimensions(target.getPose()).height / 2;
         float scale = 0.1f * sharpnessLevel + 0.5f;
         spawnSlashParticle(target.level(), target.position().add(0, offset, 0), scale);
     }
 
     private static void applySmiteEffect(Entity target, int smiteLevel) {
         playSoundEffect(
-                EnchantmentEffects.SMITE_SOUND,
+                EnchantmentEffects.SMITE_SOUND.get(),
                 target.position(),
                 (0.5F + (0.1F * smiteLevel)),
-                (random.triangle(1.15F - (0.05F * smiteLevel), 0.1F))
+                ((float) random.triangle(1.15F - (0.05F * smiteLevel), 0.1F))
         );
         float scale = 0.15f * smiteLevel + 0.25f;
         spawnBeamParticles(target.level(), target.position(), scale);
@@ -163,7 +150,7 @@ public class EffectHandler {
     }
 
     private static void spawnBaneParticle(Level level, Vec3 pos, float scale) {
-        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BANE_PARTICLE, scale), true, true, pos.x, pos.y, pos.z, 0, 0, 0);
+        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BANE_PARTICLE.get(), scale), true, pos.x, pos.y, pos.z, 0, 0, 0);
     }
 
     private static void spawnBeamParticles(Level level, Vec3 pos, float scale) {
@@ -174,12 +161,12 @@ public class EffectHandler {
         int num_particles = Mth.ceil(HEIGHT / scale * 2);
 
         for (int i=0; i < num_particles; ++i) {
-            level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BEAM_PARTICLE, scale), true, true, pos.x, base + (i * step), pos.z, 0, 0, 0);
+            level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BEAM_PARTICLE.get(), scale), true, pos.x, base + (i * step), pos.z, 0, 0, 0);
         }
     }
 
     private static void spawnBeamImpactParticle(Level level, Vec3 pos, float scale) {
-        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BEAM_IMPACT_PARTICLE, scale), true, true, pos.x, pos.y + 0.01, pos.z, 0, 0, 0);
+        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.BEAM_IMPACT_PARTICLE.get(), scale), true, pos.x, pos.y + 0.01, pos.z, 0, 0, 0);
     }
 
     private static void spawnFireParticles(Level level, Vec3 pos, int count, float height) {
@@ -199,32 +186,32 @@ public class EffectHandler {
             double xVel = Math.sin(radians) * VEL;
             double zVel = Math.cos(radians) * VEL;
             double yVel = random.triangle(0, 0.01);
-            level.addParticle(ParticleTypes.FLAME, true, true, pos.x, pos.y, pos.z, xVel, yVel, zVel);
+            level.addParticle(ParticleTypes.FLAME, true, pos.x, pos.y, pos.z, xVel, yVel, zVel);
         }
     }
 
     private static void spawnKnockbackParticles(Level level, Vec3 pos, int count, float height) {
         final double STEP = height / (count+1);
         for (int i=1; i < count+1; ++i) {
-            level.addParticle(ParticleTypes.GUST, true, true, pos.x, pos.y+(i*STEP), pos.z, 0, 0, 0);
+            level.addParticle(ParticleTypes.POOF, true, pos.x, pos.y+(i*STEP), pos.z, 0, 0, 0);
         }
     }
 
     private static void spawnSlashParticle(Level level, Vec3 pos, float scale) {
-        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.SLASH_PARTICLE, scale), true, true, pos.x, pos.y, pos.z, 0, 0, 0);
+        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.SLASH_PARTICLE.get(), scale), true, pos.x, pos.y, pos.z, 0, 0, 0);
     }
 
     private static void spawnThornsParticle(Level level, Vec3 pos) {
-        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.THORNS_PARTICLE, .25f), true, true, pos.x, pos.y, pos.z, 0, 0, 0);
+        level.addParticle(new ScalableParticleOptions(EnchantmentEffects.THORNS_PARTICLE.get(), .25f), true, pos.x, pos.y, pos.z, 0, 0, 0);
     }
 
     private static void spawnThornRingParticle(Entity target) {
         EntityDimensions dimensions = target.getDimensions(target.getPose());
-        float offset = dimensions.height() / 2;
-        float scale = Math.max(dimensions.width(), 0) + 0.4f;
+        float offset = dimensions.height / 2;
+        float scale = Math.max(dimensions.width, 0) + 0.4f;
         target.level().addParticle(
-                new TrackingParticleOptions(EnchantmentEffects.THORN_RING_PARTICLE, scale, target.getId()),
-                true, true,
+                new TrackingParticleOptions(EnchantmentEffects.THORN_RING_PARTICLE.get(), scale, target.getId()),
+                true,
                 target.getX(), target.getY() + offset, target.getZ(),
                 0, 0, 0
         );

@@ -3,9 +3,8 @@ package soullessberry.enchantmenteffects.particles;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.state.QuadParticleRenderState;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Quaternionf;
-import org.jspecify.annotations.NonNull;
 import soullessberry.enchantmenteffects.api.ScaleProvider;
 
 public class AbstractFloorParticle extends AbstractScalableParticle {
@@ -24,13 +23,13 @@ public class AbstractFloorParticle extends AbstractScalableParticle {
     }
 
     @Override
-    public void extract(final @NonNull QuadParticleRenderState particleTypeRenderState, final @NonNull Camera camera, final float partialTickTime) {
+    public void render(final VertexConsumer particleTypeRenderState, final Camera camera, final float partialTickTime) {
         Quaternionf rotation = new Quaternionf();
         rotation.rotationX(NINETY_DEGREES);
-        this.extractRotatedQuad(particleTypeRenderState, camera, rotation, partialTickTime);
+        this.renderQuad(particleTypeRenderState, camera, rotation, partialTickTime);
         rotation.rotationX(NINETY_DEGREES * 3);
         mirrored = true;
-        this.extractRotatedQuad(particleTypeRenderState, camera, rotation, partialTickTime);
+        this.renderQuad(particleTypeRenderState, camera, rotation, partialTickTime);
         mirrored = false;
     }
 

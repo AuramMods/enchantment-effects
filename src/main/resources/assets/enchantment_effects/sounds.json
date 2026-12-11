@@ -1,0 +1,14 @@
+{
+  "bane": {
+    "subtitle": "sound.enchantment_effects.bane",
+    "sounds": ["enchantment_effects:bane"]
+  },
+  "slash": {
+    "subtitle": "sound.enchantment_effects.slash",
+    "sounds": ["enchantment_effects:slash"]
+  },
+  "smite": {
+    "subtitle": "sound.enchantment_effects.smite",
+    "sounds": ["enchantment_effects:smite"]
+  }
+}

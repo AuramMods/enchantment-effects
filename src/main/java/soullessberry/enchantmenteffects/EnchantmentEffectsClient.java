@@ -1,26 +1,20 @@
 package soullessberry.enchantmenteffects;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleType;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import soullessberry.enchantmenteffects.particles.*;
 
-public class EnchantmentEffectsClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
-        registerParticle(EnchantmentEffects.BANE_PARTICLE, BaneParticle.Provider::new);
-        registerParticle(EnchantmentEffects.BEAM_PARTICLE, BeamParticle.Provider::new);
-        registerParticle(EnchantmentEffects.BEAM_IMPACT_PARTICLE, BeamImpactParticle.Provider::new);
-        registerParticle(EnchantmentEffects.SLASH_PARTICLE, SlashParticle.Provider::new);
-        registerParticle(EnchantmentEffects.THORNS_PARTICLE, ThornsParticle.Provider::new);
-        registerParticle(EnchantmentEffects.THORN_RING_PARTICLE, ThornRingParticle.Provider::new);
-    }
-
-    private static <T extends ParticleOptions> void registerParticle(
-            ParticleType<T> type,
-            ParticleFactoryRegistry.PendingParticleFactory<T> provider
-    ) {
-        ParticleFactoryRegistry.getInstance().register(type, provider);
+@Mod.EventBusSubscriber(modid = EnchantmentEffects.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class EnchantmentEffectsClient {
+    @SubscribeEvent
+    public static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(EnchantmentEffects.BANE_PARTICLE.get(), BaneParticle.Provider::new);
+        event.registerSpriteSet(EnchantmentEffects.BEAM_PARTICLE.get(), BeamParticle.Provider::new);
+        event.registerSpriteSet(EnchantmentEffects.BEAM_IMPACT_PARTICLE.get(), BeamImpactParticle.Provider::new);
+        event.registerSpriteSet(EnchantmentEffects.SLASH_PARTICLE.get(), SlashParticle.Provider::new);
+        event.registerSpriteSet(EnchantmentEffects.THORNS_PARTICLE.get(), ThornsParticle.Provider::new);
+        event.registerSpriteSet(EnchantmentEffects.THORN_RING_PARTICLE.get(), ThornRingParticle.Provider::new);
     }
 }

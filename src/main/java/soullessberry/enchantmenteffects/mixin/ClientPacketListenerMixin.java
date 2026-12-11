@@ -1,8 +1,9 @@
 package soullessberry.enchantmenteffects.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -15,21 +16,19 @@ import soullessberry.enchantmenteffects.EffectHandler;
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
 
-    @WrapOperation(method="handleDamageEvent", at=@At(value="INVOKE", target="Lnet/minecraft/world/entity/Entity;handleDamageEvent(Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    public void enchantmenteffects$handleDamageEvent(Entity target, DamageSource source, Operation<Void> original) {
+    @Inject(method = "handleDamageEvent", at = @At("RETURN"))
+    private void enchantmenteffects$handleDamageEvent(ClientboundDamageEventPacket packet, CallbackInfo ci) {
+        var client = Minecraft.getInstance();
+        Entity target = client.level.getEntity(packet.entityId());
+        if (target == null) return;
 
-        if (
-                target != null && source.getEntity() instanceof LivingEntity attacker && source.isDirect()
-                && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO) || source.is(DamageTypes.SPEAR) || source.is(DamageTypes.MACE_SMASH))
-                && (attacker != Minecraft.getInstance().player || source.is(DamageTypes.SPEAR))
-        ) {
-            EffectHandler.applyWeaponEffects(attacker.getWeaponItem(), target);
-        }
-
-        if (target != null && source.is(DamageTypes.THORNS)) {
+        DamageSource source = packet.getSource(client.level);
+        if (source.is(DamageTypes.THORNS)) {
             EffectHandler.applyThornsEffect(target, source.getEntity());
+        } else if (source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
+                && attacker != client.player && (source.is(DamageTypes.PLAYER_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))) {
+            EffectHandler.applyWeaponEffects(attacker.getMainHandItem(), target);
         }
-
-        original.call(target, source);
     }
 }

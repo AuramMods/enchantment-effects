@@ -1,13 +1,11 @@
 package soullessberry.enchantmenteffects.particles;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
+import org.joml.Quaternionf;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.util.RandomSource;
-import org.jspecify.annotations.NonNull;
 
-@Environment(EnvType.CLIENT)
 public class BeamParticle extends AbstractScalableParticle {
     public BeamParticle(
             ClientLevel level,
@@ -21,19 +19,17 @@ public class BeamParticle extends AbstractScalableParticle {
     }
 
     @Override
-    public @NonNull FacingCameraMode getFacingCameraMode() {
-        return SingleQuadParticle.FacingCameraMode.LOOKAT_Y;
+    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        renderQuad(buffer, camera, new Quaternionf().rotationY((float) Math.toRadians(-camera.getYRot())), partialTick);
     }
 
-    @Environment(EnvType.CLIENT)
     public record Provider(SpriteSet sprites) implements ParticleProvider<ScalableParticleOptions> {
         @Override
         public Particle createParticle(
-                @NonNull ScalableParticleOptions options,
-                @NonNull ClientLevel level,
+                ScalableParticleOptions options,
+                ClientLevel level,
                 double x, double y, double z,
-                double xAux, double yAux, double zAux,
-                @NonNull RandomSource random
+                double xAux, double yAux, double zAux
         ) {
             return new BeamParticle(level, x, y, z, xAux, yAux, zAux, options, this.sprites);
         }
